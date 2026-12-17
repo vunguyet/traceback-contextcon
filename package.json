@@ -1,0 +1,1 @@
+{"description":"Multi-agent support with shared Meko context and 2-minute decision audit","engines":{"node":">=20"},"name":"traceback-agents","private":true,"scripts":{"demo":"node src/demo.js","start":"node src/server.js","test":"node --test"},"type":"module","version":"1.0.0"}

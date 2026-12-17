@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>TraceBack — why did the agent do that?</title>
+<style>body{font-family:system-ui;max-width:860px;margin:40px auto;padding:0 16px;background:#0b1020;color:#e8ecf8}input,textarea{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #334;background:#141a33;color:#fff}button{background:#6c5cff;color:#fff;border:0;padding:12px 20px;border-radius:8px;cursor:pointer}.card{background:#141a33;border:1px solid #2a335e;border-radius:12px;padding:16px;margin:14px 0}pre{white-space:pre-wrap}.badge{background:#243;color:#9f9;padding:2px 8px;border-radius:99px}</style></head>
+<body><h1>🧭 TraceBack</h1><p>Three agents, one shared Meko datapack, every decision explained in under 2 minutes. <span class="badge" id="mode">…</span></p>
+<input id="subject" value="Customer charged twice for order 8812"><textarea id="body">Duplicate charge on card, $129, second capture has no idempotency key.</textarea>
+<input id="amount" type="number" value="129"><button onclick="run()">Run agents</button><div id="out"></div>
+<script>
+fetch('/api/status').then(r=>r.json()).then(s=>mode.textContent=s.mode+' — '+s.note);
+async function run(){const r=await fetch('/api/ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:subject.value,body:body.value,amountUsd:+amount.value})});const t=await r.json();
+out.innerHTML=`<div class="card"><h3>${t.id}: ${t.outcome.classification} → ${t.outcome.action} ${t.outcome.reusedPriorFix?'(reused shared fix ♻️)':''}</h3>
+<p>Tokens: stuffing ${t.tokens.baselineStuffing} vs context slice ${t.tokens.contextSlice} (<b>${t.tokens.savedPct}% saved</b>)</p>
+${t.steps.map(s=>`<p><b>${s.agent}</b>: ${s.decision}<br><i>because ${s.why}</i>${s.contextUsed.length?'<br>context: '+s.contextUsed.map(c=>'“'+c.excerpt+'”').join(' '):''}</p>`).join('')}</div>`;}
+</script></body></html>
