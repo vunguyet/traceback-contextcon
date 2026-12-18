@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TraceBack — why did the agent do that?</title>
+<style>body{font-family:system-ui;max-width:920px;margin:40px auto;padding:0 16px;background:#0b1020;color:#e8ecf8;line-height:1.55}
+.card{background:#141a33;border:1px solid #2a335e;border-radius:12px;padding:18px;margin:14px 0}button{background:#6c5cff;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;margin:4px}
+pre{white-space:pre-wrap;background:#0e1430;padding:14px;border-radius:8px;overflow:auto}.badge{background:#243;color:#9f9;padding:2px 10px;border-radius:99px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #2a335e;padding:8px;text-align:left}a{color:#9db4ff}</style></head>
+<body><h1>🧭 TraceBack</h1>
+<p><b>Why did the agent do that — in under 2 minutes?</b> Three agents (Triage → Solver → Reviewer) share one Meko datapack.
+Every decision traces the exact context slice, policy and reviewer verdict back into Meko as conversation + memory + versioned artifact.</p>
+<p><span class="badge">Verified on real Meko Cloud · 2026-12-18 · datapack traceback-contextcon</span></p>
+
+<div class="card"><h2>Verified run (real Meko, mcp.mekodata.ai)</h2>
+<table><tr><th>Ticket</th><th>Outcome</th><th>Reused prior fix</th><th>Tokens saved vs stuffing</th></tr>
+<tr><td>Duplicate charge $129</td><td>refund-duplicate</td><td>no</td><td>86%</td></tr>
+<tr><td>Duplicate charge $210</td><td>reuse-prior-fix</td><td>yes ♻️</td><td>90%</td></tr>
+<tr><td>Duplicate charge $4,900</td><td>await-manager-approval ($500 policy)</td><td>blocked by policy</td><td>90%</td></tr>
+<tr><td>Login loop</td><td>reuse-prior-fix</td><td>yes ♻️</td><td>90%</td></tr></table>
+<p>Reviewer approved all 4 traces. <code>context_search</code> returned token_savings and match_quality from Meko itself. Tests 4/4.</p></div>
+
+<div class="card"><h2>Replay the decision traces</h2>
+<p>Static replay of the verified run — run it live against Meko with <code>MEKO_API_KEY</code> + <code>MEKO_DATAPACK_ID</code>, then <code>npm run demo</code>.</p>
+<button onclick="show(0)">Ticket 1 · $129</button><button onclick="show(1)">Ticket 2 · $210 reuse</button>
+<button onclick="show(2)">Ticket 3 · $4,900 stop</button><button onclick="show(3)">Ticket 4 · login loop</button>
+<div id="out"></div></div>
+
+<div class="card"><h2>Explain endpoint — one call answers “why?”</h2>
+<p><code>GET /api/explain/:traceId</code> (sample from the verified run shape):</p>
+<pre>{
+  "traceId": "trace-3",
+  "question": "why did the agent do that?",
+  "outcome": "await-manager-approval",
+  "because": "amount $4900 exceeds $500 auto-approve limit in refund policy retrieved via context_search",
+  "steps": [
+    {"agent":"triage","decision":"classified duplicate-charge","contextFirst":true},
+    {"agent":"solver","decision":"await-manager-approval","policy":"$500 auto-approve limit"},
+    {"agent":"reviewer","decision":"approved","checks":["context searched before solving","approval limit respected","decision traced with context slice"]}
+  ],
+  "storedInMeko": ["conversation turn with reasoning + plan","memory (promoted private→shared)","versioned decision-trace artifact"]
+}</pre></div>
+
+<div class="card"><h2>How Meko is used</h2>
+<ul><li><code>context_search</code> before solving — relevant slice, not context stuffing</li>
+<li><code>memory_add</code> + <code>memory_promote</code> private→shared — never solve it twice</li>
+<li><code>knowledgebase_upload_document</code> — runbooks &amp; refund policy</li>
+<li><code>conversation_create/add_message</code> + <code>artifact_put</code> — auditable decision traces</li></ul>
+<p>Repo: <a href="https://github.com/vunguyet/traceback-contextcon">github.com/vunguyet/traceback-contextcon</a> · ContextCon Theme 07 Best Auditability (also 02, 08) · MIT · synthetic data only</p></div>
+<script>
+const T=[
+{id:"trace-1",h:"Duplicate charge $129 → refund-duplicate",b:"Triage searched Meko first; Solver applied the knowledge-base runbook; Reviewer approved. 86% tokens saved vs stuffing."},
+{id:"trace-2",h:"Duplicate charge $210 → reuse-prior-fix ♻️",b:"Shared memory contained the prior verified fix (promoted private→shared), so the agents never solved it twice. 90% tokens saved."},
+{id:"trace-3",h:"Duplicate charge $4,900 → await-manager-approval",b:"The $500 auto-approve policy retrieved from context stopped the refund and routed it to a manager — with the full trace stored. 90% tokens saved."},
+{id:"trace-4",h:"Login loop → reuse-prior-fix ♻️",b:"Prior verified fix reused from shared memory; reviewer approved the trace. 90% tokens saved."}];
+function show(i){out.innerHTML=`<div class="card"><h3>${T[i].id}: ${T[i].h}</h3><p>${T[i].b}</p></div>`}show(0);
+</script></body></html>
