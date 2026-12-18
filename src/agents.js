@@ -43,12 +43,11 @@ export class TraceBack {
     else if (rule) action = rule.action; else action = 'escalate-human';
     const approvalNeeded = rule?.needsApprovalUsd && amountUsd > rule.needsApprovalUsd;
     if (approvalNeeded) action = 'await-manager-approval';
-    step('solver', `action: ${action}`, reused ? 'shared memory contained a prior verified fix' :
-         approvalNeeded ? `amount $${amountUsd} exceeds $${rule.needsApprovalUsd} auto-approve limit in refund policy` :
+    step('solver', `action: ${action}`, approvalNeeded ? `amount $${amountUsd} exceeds $${rule.needsApprovalUsd} auto-approve limit in refund policy` : reused ? 'shared memory contained a prior verified fix' :
          rule ? `runbook action for ${rule.id}` : 'no safe automated action');
     const mem = await this.ctx.memoryAdd({ agentId: 'solver', metadata: { trace: trace.id, classification },
       text: `Fix applied for ${classification}: ${action}. Ticket: ${subject}. Amount $${amountUsd}.` });
-    if (mem?.id && this.ctx.mode === 'local-demo') await this.ctx.memoryPromote([mem.id]); // private -> shared
+    if (mem?.id) { try { await this.ctx.memoryPromote([mem.id], 'solver'); } catch {} } // private -> shared
 
     // 3) Reviewer agent: verify decision against policy + trace completeness
     const checks = [

@@ -24,8 +24,8 @@ test('token slice smaller than stuffing baseline as history grows', async () => 
 test('MekoContext sends MCP tools/call with bearer + datapack', async () => {
   let seen; const fake = async (url, opts) => { seen = { url, opts }; return { ok: true, text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: '{"ok":true}' }] } }) }; };
   const m = new MekoContext({ apiKey: 'mko_tkn_test', datapackId: 'dp1', fetchImpl: fake });
-  assert.deepEqual(await m.contextSearch({ query: 'x', agentId: 'triage' }), { ok: true });
+  m.conversationId='conv1'; const r=await m.contextSearch({ query: 'x', agentId: 'triage' }); assert.deepEqual(r.memory, []);
   const body = JSON.parse(seen.opts.body);
-  assert.equal(body.params.name, 'context_search'); assert.equal(body.params.arguments.datapack_id, 'dp1');
+  assert.equal(body.params.name, 'context_search'); assert.equal(body.params.arguments.datapack_id, 'dp1'); assert.equal(body.params.arguments.conversation_id, 'conv1');
   assert.match(seen.opts.headers.Authorization, /Bearer mko_tkn_/);
 });

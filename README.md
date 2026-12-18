@@ -23,7 +23,10 @@ npm test && npm run demo && npm start   # http://localhost:3000
 Demo mode uses a clearly labeled local in-memory context implementing the same
 interface. It is **not** Meko and is only for offline judging/dev.
 
-## Run with real Meko Cloud (required for submission)
+## Verified on real Meko Cloud (2026-12-18)
+4-ticket demo against datapack `traceback-contextcon`: runbook refund, shared-memory reuse, $4,900 approval stop, 86–90% tokens saved vs stuffing. See docs/METRICS.md and docs/PRESENTATION.md.
+
+## Run with real Meko Cloud
 1. Sign up free (no credit card): https://cloud.mekodata.ai/signup
 2. Create a datapack in the portal; copy its ID.
 3. Settings → API Keys → Generate API key (`mko_tkn_...`, shown once).
